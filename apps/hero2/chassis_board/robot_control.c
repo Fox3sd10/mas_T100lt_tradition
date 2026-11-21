@@ -43,7 +43,10 @@ static void robot_control_task(ULONG thread_input)
     if (Module_BoardComm_Receive(&rx_cmd, sizeof(rx_cmd)))
     {
         chassis_cmd.body_target_dx = (float)rx_cmd.vx*T100lt_forward_speed / 100.0f;
-        chassis_cmd.turn_cmd       = (float)((rx_cmd.offset_angle-2628)) / 1000.0f;
+        float turn = ((float)rx_cmd.offset_angle - 2629.0f) / 1000.0f;
+        if (turn >  PI) turn -= 2.0f * PI;
+        if (turn < -PI) turn += 2.0f * PI;
+        chassis_cmd.turn_cmd = turn;
 
     }
     if(start_enable>1000){chassis_func(&chassis_cmd,&rx_cmd);}

@@ -51,13 +51,20 @@ void  VMC_calc(ObsState *obs_state)
         F_R = ROBOT_MASS * 9.8f / 2.0f / arm_cos_f32(ki_R->theta) - rc->F_R_roll + le->F_R_pid - gs->Fs_R;
         Tp_L = lqr->Tpl + coor->Tp_L_coor; 
         Tp_R = lqr->Tpr + coor->Tp_R_coor;
+        // Tp_L = lqr->Tpl; 
+        // Tp_R = lqr->Tpr;
     }
-    else
+    else 
     {
         F_L = le->F_L_pid - gs->Fs_L;
         F_R = le->F_R_pid - gs->Fs_R;
         Tp_L = lw->left_leg_swing_out; 
         Tp_R = lw->right_leg_swing_out; 
+        
+        // F_L =  - gs->Fs_L;
+        // F_R =  - gs->Fs_R;
+        // Tp_L = 0.0; 
+        // Tp_R = 0.0; 
     }
 
     VMC_ctrl.T_1_L = ki_L->J_11 * F_L + ki_L->J_21 * Tp_L;

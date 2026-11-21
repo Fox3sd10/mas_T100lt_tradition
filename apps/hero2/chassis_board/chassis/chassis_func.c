@@ -259,8 +259,8 @@ void chassis_func(Chassis_Ctrl_Cmd_t *chassis_cmd,GimbalToChassis_cmd_t *cmd)
     motion_control_update(chassis_cmd,&wheeledleg_state);
     leg_coor_control(1); 
     roll_control();
-    gas_spring_calc(0);
-    VMC_calc(&wheeledleg_state);
+    gas_spring_calc(1);
+    VMC_calc(&wheeledleg_state); 
 
     /* ---- VMC 力矩输出 ---- */
     const VMC *vmc = VMC_get(); 
@@ -268,15 +268,15 @@ void chassis_func(Chassis_Ctrl_Cmd_t *chassis_cmd,GimbalToChassis_cmd_t *cmd)
     if ((vmc != NULL)||(lqr != NULL)) {
             if(remote_online && all_online)
             {
-                 Motor_SetOutputTorque((Motor_Base *)hip_4,  vmc->T_2_L);
+                Motor_SetOutputTorque((Motor_Base *)hip_4,  vmc->T_2_L);
                 Motor_SetOutputTorque((Motor_Base *)hip_3, -vmc->T_2_R);
                 Motor_SetOutputTorque((Motor_Base *)hip_2, -vmc->T_1_R);
-                 Motor_SetOutputTorque((Motor_Base *)hip_1,  vmc->T_1_L);
+                Motor_SetOutputTorque((Motor_Base *)hip_1,  vmc->T_1_L);
 
-                Motor_SetOutputTorque((Motor_Base *)wheel_l,  lqr->TL-chassis_cmd->turn_cmd_out);
-                Motor_SetOutputTorque((Motor_Base *)wheel_r, -lqr->TR-chassis_cmd->turn_cmd_out);
+               Motor_SetOutputTorque((Motor_Base *)wheel_l,  lqr->TL-chassis_cmd->turn_cmd_out);
+               Motor_SetOutputTorque((Motor_Base *)wheel_r, -lqr->TR-chassis_cmd->turn_cmd_out);
                 //  out111=chassis_cmd->turn_cmd_out;
-                // Motor_SetOutputTorque( (Motor_Base *)hip_4,  0.0f);
+                // Motor_SetOutputTorque( (Motor_Ba se *)hip_4,  0.0f);
                 // Motor_SetOutputTorque((Motor_Base *)hip_3,  0.0f);
                 // Motor_SetOutputTorque((Motor_Base *)hip_2,  0.0f);
                 // Motor_SetOutputTorque((Motor_Base *)hip_1,  0.0f);

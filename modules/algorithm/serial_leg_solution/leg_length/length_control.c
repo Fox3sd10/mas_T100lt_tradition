@@ -49,8 +49,8 @@ void length_control (ObsState *obs_state)
         float cos_r = arm_cos_f32(fk_right->theta);
         if (cos_l < LENGTH_COS_EPS) cos_l = LENGTH_COS_EPS;
         if (cos_r < LENGTH_COS_EPS) cos_r = LENGTH_COS_EPS;
-        lenth_ctrl.target_length_L = 0.139f / cos_l;
-        lenth_ctrl.target_length_R = 0.139f / cos_r;
+        lenth_ctrl.target_length_L = 0.134f / cos_l;
+        lenth_ctrl.target_length_R = 0.134f / cos_r;
 
         lenth_ctrl.F_L_pid = PIDCalculate(&pid_left,  fk_left->L_0,  lenth_ctrl.target_length_L);
         lenth_ctrl.F_R_pid = PIDCalculate(&pid_right, fk_right->L_0, lenth_ctrl.target_length_R);
@@ -64,16 +64,16 @@ void length_control (ObsState *obs_state)
             if((obs_state->GetUpState&0x07)==0x04){
                 lenth_ctrl.target_length_L=0.38;
             }else{
-                lenth_ctrl.target_length_L=0.138;
+                lenth_ctrl.target_length_L=0.128;
             }
             if(((obs_state->GetUpState>>3)&0x07)==0x04){
                 lenth_ctrl.target_length_R=0.38;
             }else{
-                lenth_ctrl.target_length_R=0.138;
+                lenth_ctrl.target_length_R=0.128;
             }
         }
-        lenth_ctrl.F_L_pid = PIDCalculate(&pid_left,  fk_left->L_0,  lenth_ctrl.target_length_L)*0.75-5*fk_left->dL_0;
-        lenth_ctrl.F_R_pid = PIDCalculate(&pid_right, fk_right->L_0, lenth_ctrl.target_length_R)*0.75-5*fk_right->dL_0;
+        lenth_ctrl.F_L_pid = PIDCalculate(&pid_left,  fk_left->L_0,  lenth_ctrl.target_length_L);
+        lenth_ctrl.F_R_pid = PIDCalculate(&pid_right, fk_right->L_0, lenth_ctrl.target_length_R);
          
     } 
 

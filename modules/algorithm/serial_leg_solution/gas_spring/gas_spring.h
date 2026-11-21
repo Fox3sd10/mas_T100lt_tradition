@@ -17,7 +17,7 @@
 #define curtine_theta2  13.91f/180.0f*PI
 #define curtine_theta1  73.93f/180.0f*PI
 #define L1              0.189f
-#define L2              0.225f
+#define L2              0.172f
 #define L3              0.181f
 #define L6              0.053f
 
