@@ -141,6 +141,7 @@ if(MODULE_SERIAL_LEG_SOLUTION)
         algorithm/serial_leg_solution/car_state/car_state.c
         algorithm/serial_leg_solution/motion_control/motion_control.c
         algorithm/serial_leg_solution/leg_swing/leg_swing.c
+        algorithm/serial_leg_solution/get_off_ground/GetOffGround.c
     )
     list(APPEND _module_includes
         ${CMAKE_CURRENT_SOURCE_DIR}/algorithm/serial_leg_solution
@@ -155,6 +156,7 @@ if(MODULE_SERIAL_LEG_SOLUTION)
         ${CMAKE_CURRENT_SOURCE_DIR}/algorithm/serial_leg_solution/car_state
         ${CMAKE_CURRENT_SOURCE_DIR}/algorithm/serial_leg_solution/motion_control
         ${CMAKE_CURRENT_SOURCE_DIR}/algorithm/serial_leg_solution/leg_swing
+        ${CMAKE_CURRENT_SOURCE_DIR}/algorithm/serial_leg_solution/get_off_ground
     )
 endif()
 if(MODULE_LORA)

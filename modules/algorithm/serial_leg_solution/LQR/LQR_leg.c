@@ -28,18 +28,20 @@ static LQR LQR_ctrl;
 // float K_p11[4] = {-8.5828, 1.9856, 2.1412, 1.0268};      // K[11]
 
 //m=9 150 1 500 80 200 10          2.7 0.25
-float K_p0[4] = {-339.8395, 342.1832, -169.3667, 3.1063};    // K[0]
-float K_p1[4] = {14.0596, -13.0683, -12.0621, 0.4241};    // K[1]
-float K_p2[4] = {-556.2868, 484.4170, -143.9121, 4.2280}; // K[2]
-float K_p3[4] = {-351.8077, 308.1942, -97.6700, 2.5532};   // K[3]
-float K_p4[4] = {-42.2953, 69.4327, -37.4929, 8.4931};   // K[4]
-float K_p5[4] = {-5.9063, 13.0749, -8.0171, 1.9857};      // K[5]
-float K_p6[4] = {1577.4623, -1211.5663, 280.8115, -2.6434};// K[6]
-float K_p7[4] = {143.3334, -119.7322, 34.5879, -0.6675};   // K[7]
-float K_p8[4] = {1476.3322, -1037.1990, 192.7643, 3.4756};// K[8]
-float K_p9[4] = {992.1296, -700.7234, 132.5949, 2.6686};// K[9]
-float K_p10[4] = {501.1466, -455.4911, 142.3533, 5.9275};// K[10]
-float K_p11[4] = {104.3698, -97.4785, 31.5015, 1.3223};      // K[11]
+
+
+static const float K_p0[4] = {-288.835599f, 356.475507f, -188.145312f, 6.81596873f};  // K[0]
+static const float K_p1[4] = {-3.49436106f, 9.03143769f, -18.5009415f, 1.03074283f};  // K[1]
+static const float K_p2[4] = {-235.575226f, 269.912949f, -111.671211f, 5.53417533f};  // K[2]
+static const float K_p3[4] = {-160.424687f, 178.924542f, -75.324824f, 3.37180702f};  // K[3]
+static const float K_p4[4] = {79.0372048f, -10.3280166f, -39.0598891f, 17.11028f};  // K[4]
+static const float K_p5[4] = {2.19647027f, 0.779222915f, -2.26671043f, 0.955619277f};  // K[5]
+static const float K_p6[4] = {2780.91699f, -2444.5983f, 650.63714f, -19.4223399f};  // K[6]
+static const float K_p7[4] = {336.039583f, -313.627061f, 93.7795123f, -3.44573257f};  // K[7]
+static const float K_p8[4] = {1733.57914f, -1463.77141f, 358.829109f, -6.95485176f};  // K[8]
+static const float K_p9[4] = {1161.30221f, -975.021641f, 236.831289f, -3.32670237f};  // K[9]
+static const float K_p10[4] = {583.227221f, -718.550754f, 314.332063f, 9.19843454f};  // K[10]
+static const float K_p11[4] = {8.10197759f, -16.7205581f, 9.90905425f, 0.700241184f};  // K[11]
 
 void LQR_K_calc(float *K, float L_0)
 {
@@ -90,7 +92,7 @@ void LQR_calc(float target_x, float target_dx,ObsState *obs_state)
         LQR_ctrl.Tpl = K_l[6]*theta_l + K_l[7]*dtheta_l + K_l[8]*(x-target_x) + K_l[9]*(dx-target_dx)+ K_l[10]*(Pitch+0.087)  + K_l[11]*dPitch;
  
         // 右腿控制（TL再取反正回来，Tp保持反的）
-        LQR_ctrl.TR  = -(K_r[0]*theta_r + K_r[1]*dtheta_r + K_r[2]*(x-target_x) + K_r[3]*(dx-target_dx) + K_r[4]*(Pitch+0.087) + K_r[5]*dPitch*0.7f);
+        LQR_ctrl.TR  = -(K_r[0]*theta_r + K_r[1]*dtheta_r + K_r[2]*(x-target_x) + K_r[3]*(dx-target_dx) + K_r[4]*(Pitch+0.087) + K_r[5]*dPitch);
         LQR_ctrl.Tpr = K_r[6]*theta_r + K_r[7]*dtheta_r + K_r[8]*(x-target_x) + K_r[9]*(dx-target_dx) + K_r[10]*(Pitch+0.087) + K_r[11]*dPitch ;
     } 
     else

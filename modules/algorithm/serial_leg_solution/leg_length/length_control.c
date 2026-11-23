@@ -28,7 +28,7 @@ void length_init()
         .Kp       = 400.0f,  // N/m
         .Ki       = 0.0f,
         .Kd       = 0.0f,
-        .MaxOut   = 50.0f,   // N
+        .MaxOut   = 70.0f,   // N
         .DeadBand = 0.0f,
         .Improve  = PID_Derivative_On_Measurement,
     };

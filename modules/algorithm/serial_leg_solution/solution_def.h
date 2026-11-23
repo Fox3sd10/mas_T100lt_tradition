@@ -130,4 +130,27 @@ typedef struct{
     uint8_t  AllSwitchState;
 }ObsState;
 
+
+/* 单腿一阶量历史, 由此差分出 ddL0/ddtheta —— kinematics 只给一阶量 */
+typedef struct{
+    float last_dL0;
+    float last_dtheta;
+    float ddL0;
+    float ddtheta;
+} LegDiff;
+
+typedef struct{
+    float F;       /* 摆杆轴向推力 (N), 方向与 VMC_calc 的 F 一致 */
+    float TP;      /* 摆杆关节扭矩 (N·m), 方向与 VMC_calc 的 Tp 一致 */
+    float P;       /* 竖直方向支撑分力 (N) */
+    float FN;      /* 轮心处地面支撑力 (N) */
+    float Zw_dott; /* 轮心竖直加速度 (m/s^2) */
+} SupportForce;
+
+typedef struct{
+     float WheelAccelRight;
+     float WheelAccelLeft;
+     float WheelForceRight;
+     float WheelForceLeft;
+} WheelCollisionForce;
 #endif /* _SOLUTION_DEF_H_ */

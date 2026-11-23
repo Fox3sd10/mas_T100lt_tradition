@@ -15,9 +15,9 @@ PIDInstance right_swing_pid;
  void leg_swing_init(void)
 {
     PID_Init_Config_s pd_config = {
-        .Kp       = 20.0f,  // N/m
+        .Kp       = 15.0f,  // N/m
         .Ki       = 0.001f,
-        .Kd       = 0.03f,
+        .Kd       = 0.01f,
         .MaxOut   = 40.0f,   // N
         .DeadBand = 0.0f,
         .Improve  = PID_Derivative_On_Measurement,

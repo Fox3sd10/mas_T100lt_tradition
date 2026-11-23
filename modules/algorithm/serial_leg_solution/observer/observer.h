@@ -17,10 +17,10 @@
 #define DT                  0.002f
 
 #define FN_THRESH           5.0f
-// 卡尔曼滤波矩阵维度（状态2维：x/x_dot；量测2维：v/a；控制0维）
+// 卡尔曼滤波矩阵维度（状态2维：x/x_dot；量测1维：轮速；控制1维：加速度）
 #define KF_STATE_DIM        2
-#define KF_CTRL_DIM         0
-#define KF_MEASURE_DIM      2
+#define KF_CTRL_DIM         1
+#define KF_MEASURE_DIM      1
 
 typedef struct {
     uint8_t StateDim;        // 状态向量维度
@@ -34,11 +34,8 @@ typedef struct {
     float* R_data;           // 量测噪声协方差矩阵 (MeasureDim x MeasureDim)
 
     float FilteredValue[KF_STATE_DIM];    // 滤波后状态值 [x, x_dot]
-    float MeasuredVector[KF_MEASURE_DIM]; // 量测向量 [v_measure, a_measure]
-
-    float K[KF_STATE_DIM * KF_MEASURE_DIM];
-    float P_temp[KF_STATE_DIM * KF_STATE_DIM];
-    float x_temp[KF_STATE_DIM];
+    float MeasuredVector[KF_MEASURE_DIM]; // 量测向量 [v_wheel]
+    float ControlVector[KF_CTRL_DIM];     // 控制向量 [a_body]
 } Kalman_t;
 
 

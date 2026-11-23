@@ -4,9 +4,7 @@
 #include "observer.h"
 #include"solution_def.h"
 
-#define CAR_DONE_THETA  0.30f /* 两腿 |θ|<17° 判站立完成 */
-#define CAR_DONE_CYCLES 1     /* 无防抖: 瞬时满足即切 */
-#define DECIDE_1_0 0.20
+#define DECIDE_1_0 0.13
 
 void ObsStateInit(ObsState *obs_state)
 {
