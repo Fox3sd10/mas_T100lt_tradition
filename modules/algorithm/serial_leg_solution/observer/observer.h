@@ -43,7 +43,7 @@ void Kalman_Init(Kalman_t* kf, uint8_t state_dim, uint8_t ctrl_dim, uint8_t meas
 void Kalman_Update(Kalman_t* kf);
  
 void observer_init(DM_Motor_t *motor_8009[], DJI_Motor_t *motor_3508[]);
-void observer_update(DM_Motor_t *motor_8009[], DJI_Motor_t *motor_3508[]);
+void observer_update(DM_Motor_t *motor_8009[], DJI_Motor_t *motor_3508[],float pitch);
 const observer *observer_get(void);
 
 #endif

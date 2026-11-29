@@ -8,10 +8,12 @@
 #define SUPPORT_WHEEL_MASS 0.5f
 /* 重力加速度 (m/s^2) */
 #define SUPPORT_G          9.8f
-/* 与控制周期一致 (s), 仅用于二阶差分 */
+/* 与控制周期一致 (s), 仅用于 α-β 跟踪滤波 */
 #define SUPPORT_DT         0.002f
-/* 二阶差分 EMA: 新值权重, 压差分噪声 (与原工程 0.7 一致) */
-#define SUPPORT_DD_ALPHA   0.7f
+/* α-β 跟踪滤波增益: 速度修正系数 (≈17 ms 时间常数) */
+#define SUPPORT_AB_ALPHA   0.12f
+/* α-β 跟踪滤波增益: 加速度修正系数 (1/s, ≈0.5 s 时间常数) */
+#define SUPPORT_AB_ACC     2.0f
 
 
 
@@ -20,13 +22,34 @@ static LegDiff      diff_R;
 static SupportForce support_L;
 static SupportForce support_R;
 
-/* 一阶量差分出二阶量, EMA 平滑 */
-static void _leg_diff(LegDiff *d, float dL0, float dtheta)
+/* 一阶量经 α-β 跟踪滤波得到二阶量 (移植自 luntui2 Observer.c:269-273)
+ *   v̂ ← v̂ + dt·â      先用上一拍加速度预测本拍速度
+ *   e  ← v − v̂         新息
+ *   v̂ ← v̂ + α·e       速度修正   α=0.12 → 时间常数 ≈17 ms
+ *   â  ← â + K·e       加速度修正 K=0.6 (1/s) → 时间常数 ≈1.7 s
+ * 与"差分+EMA"相比: 差分把噪声放大 1/dt 倍 (dt=2 ms 即 500 倍), 而这里加速度是
+ * 由速度新息积分出来的, 噪声不经过 1/dt; 同时速度状态保留了相位, 不会像 EMA 那样
+ * 把加速度整体滞后半个窗口。首拍直接对齐测量值, 避免状态从 0 起步的一次性尖峰。
+ */
+static void _leg_ab(LegDiff *d, float dL0_meas, float dtheta_meas)
 {
-    d->ddL0        = (dL0 - d->last_dL0) / SUPPORT_DT * SUPPORT_DD_ALPHA + d->ddL0 * (1.0f - SUPPORT_DD_ALPHA);
-    d->ddtheta     = (dtheta - d->last_dtheta) / SUPPORT_DT * SUPPORT_DD_ALPHA + d->ddtheta * (1.0f - SUPPORT_DD_ALPHA);
-    d->last_dL0    = dL0;
-    d->last_dtheta = dtheta;
+    if (!d->init)
+    {
+        d->dL0     = dL0_meas;
+        d->dtheta  = dtheta_meas;
+        d->ddL0    = 0.0f;
+        d->ddtheta = 0.0f;
+        d->init    = 1;
+        return;
+    }
+
+    float eL = dL0_meas - (d->dL0 + SUPPORT_DT * d->ddL0);
+    float eT = dtheta_meas - (d->dtheta + SUPPORT_DT * d->ddtheta);
+
+    d->dL0     += SUPPORT_DT * d->ddL0 + SUPPORT_AB_ALPHA * eL;
+    d->ddL0    += SUPPORT_AB_ACC * eL;
+    d->dtheta  += SUPPORT_DT * d->ddtheta + SUPPORT_AB_ALPHA * eT;
+    d->ddtheta += SUPPORT_AB_ACC * eT;
 }
 
 /*
@@ -40,7 +63,7 @@ static uint8_t _vmc_inverse(const fk *k, float T1, float T2, float *F, float *TP
 {
     float det = k->J_11 * k->J_22 - k->J_21 * k->J_12;
     if (fabsf(det) < 1e-6f)
-    { 
+    {
         *F  = 0.0f;
         *TP = 0.0f;
         return 0;
@@ -72,17 +95,21 @@ static void _leg_joint_torque(DM_Motor_t *motor_8009[], uint8_t is_left, float *
 
 /*
  * 单腿支撑力合成:
+ *   F       = 电机力矩逆解出的摆杆轴向力 + 气弹簧等效力 (沿腿, 同向叠加)
  *   z       = -L0*cos(theta)                    轮心相对机体的竖直位置
  *   Zw_dott = a_up + z''                        轮心竖直加速度, 其中
  *             z'' = -ddL0*cos + 2*dL0*dtheta*sin + L0*ddtheta*sin + L0*dtheta^2*cos
  *   P       = F*cos(theta) + TP/L0*sin(theta)   竖直方向支撑分力
  *   FN      = P + mw*g + mw*Zw_dott             轮心处地面支撑力
+ * 气弹簧力必须并进 F 再算 P/FN: 它是沿腿方向的力, 竖直分量是 Fs*cos(theta),
+ * 若只在事后给 FN 加 Fs 会按竖直方向多算 Fs*(1-cos(theta))。
  * 注意: 原工程末项写成 theta*theta (角度平方, 量纲不是加速度), 已按 z'' 修正为 dtheta^2。
  */
-static void _support_calc(const fk *k, const LegDiff *d, float a_up, float T1, float T2, SupportForce *out)
+static void _support_calc(const fk *k, const LegDiff *d, float a_up, float T1, float T2, float F_spring, SupportForce *out)
 {
     float F, TP;
     _vmc_inverse(k, T1, T2, &F, &TP);
+    F += F_spring; /* 气弹簧沿腿方向, 与电机力矩同向叠加 (注意 gas_spring.h 里 Fs 是宏, 不能用作变量名) */
 
     float c   = arm_cos_f32(k->theta);
     float s   = arm_sin_f32(k->theta);
@@ -109,16 +136,14 @@ void GetOffGround_calc(DM_Motor_t *motor_8009[])
     float a_up = ins->MotionAccel_n[2]; /* 绝对系竖直加速度, 已去重力 */
 
     _leg_joint_torque(motor_8009, 1, &T1, &T2);
-    _leg_diff(&diff_L, ki_L->dL_0, ki_L->dtheta);
-    _support_calc(ki_L, &diff_L, a_up, T1, T2, &support_L);
-    support_L.FN-=gs->Fs_L;
+    _leg_ab(&diff_L, ki_L->dL_0, ki_L->dtheta);
+    _support_calc(ki_L, &diff_L, a_up, T1, T2, gs->Fs_L, &support_L);
 
-    _leg_joint_torque(motor_8009, 0, &T1, &T2);
-    _leg_diff(&diff_R, ki_R->dL_0, ki_R->dtheta);
-    _support_calc(ki_R, &diff_R, a_up, T1, T2, &support_R);
-    support_R.FN-=gs->Fs_R;
+    _leg_joint_torque( motor_8009, 0, &T1, &T2);
+    _leg_ab(&diff_R, ki_R->dL_0, ki_R->dtheta);
+    _support_calc(ki_R, &diff_R, a_up, T1, T2, gs->Fs_R, &support_R);
 }
-
+ 
 const SupportForce *GetOffGround_left(void) { return &support_L; }
 
 const SupportForce *GetOffGround_right(void) { return &support_R; }

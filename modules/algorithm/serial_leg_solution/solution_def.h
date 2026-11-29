@@ -1,4 +1,4 @@
-﻿/*
+/*
  * @Author: 550wsleep 1329258004@qq.com
  * @Date: 2026-07-26 12:10:31
  * @LastEditors: 550wsleep 1329258004@qq.com
@@ -16,11 +16,12 @@
 #define phi_1_offset 176.92f
 #define phi_4_offset 3.08f
 
-#define ROBOT_MASS 16.5f
+#define ROBOT_MASS 12.0f
+extern float theta_correct;
 //观测器
 typedef struct
 {
-    float phi_1_L;
+    float phi_1_L; 
     float phi_4_L;
     float phi_1_R;
     float phi_4_R;
@@ -35,6 +36,7 @@ typedef struct
     float x;
     float dx;
     float pitch;
+    float pitch_deg;
     float dpitch;
     float roll;
     float droll;
@@ -54,6 +56,7 @@ typedef struct
     float theta;
     float dtheta;
     float last_theta;
+    float dtheta_lpf;
     int theta_circle;
     float phi_2;
     float J_11;
@@ -121,6 +124,15 @@ typedef struct
     float turn_cmd;       /* 转向设定角命令 (rad), CH4, 满推 ±0.15 (符号实车修正) */
     float body_target_dy_out;
     float turn_cmd_out;
+    float march_displacement;
+    float gimbal_pitch;
+    uint8_t gimbal_ok;
+    uint8_t SW1;
+    uint8_t SW2;
+    uint8_t SW3;
+    uint8_t SW4;
+    uint16_t VRA;
+    uint16_t VRB;
 }  Chassis_Ctrl_Cmd_t;
 
 typedef struct{
@@ -131,12 +143,13 @@ typedef struct{
 }ObsState;
 
 
-/* 单腿一阶量历史, 由此差分出 ddL0/ddtheta —— kinematics 只给一阶量 */
+/* 单腿一阶量的 α-β 跟踪状态, 由此积分出 ddL0/ddtheta —— kinematics 只给一阶量 */
 typedef struct{
-    float last_dL0;
-    float last_dtheta;
-    float ddL0;
-    float ddtheta;
+    float dL0;      /* 跟踪后的摆杆速度 (m/s) */
+    float ddL0;     /* 摆杆加速度 (m/s^2) */
+    float dtheta;   /* 跟踪后的摆角速度 (rad/s) */
+    float ddtheta;  /* 摆角加速度 (rad/s^2) */
+    uint8_t init;   /* 首拍已对齐标志 */
 } LegDiff;
 
 typedef struct{
@@ -152,5 +165,19 @@ typedef struct{
      float WheelAccelLeft;
      float WheelForceRight;
      float WheelForceLeft;
+
+    float vv1;  /* 右腿: 轮端驱动力 tau/R (N) */
+    float vv2;  /* 右腿: 摆杆轴向力水平分量 F*sin(theta) (N) */
+    float vv3;  /* 右腿: 髋扭矩等效力 TP/L0*cos(theta) (N) */
+    float vv4;  /* 右腿: 轮心水平惯性力 m*a_w (N) */
+
+    float lv1;  /* 左腿: 同 vv1 */
+    float lv2;  /* 左腿: 同 vv2 */
+    float lv3;  /* 左腿: 同 vv3 */
+    float lv4;  /* 左腿: 同 vv4 */
 } WheelCollisionForce;
+
+typedef struct{
+    float ExernalForce;
+} ProactiveCompliancePredict;
 #endif /* _SOLUTION_DEF_H_ */

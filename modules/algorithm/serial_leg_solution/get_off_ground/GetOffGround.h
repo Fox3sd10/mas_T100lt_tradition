@@ -9,7 +9,7 @@
 
 #include "solution_def.h"
 #include "motor_damiao.h"
-#include "solution_def.h"
+
 
 
 /**

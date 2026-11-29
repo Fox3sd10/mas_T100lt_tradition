@@ -15,5 +15,7 @@ void RemoteControlSet(Chassis_Ctrl_Cmd_t *cmd)
                         / (float)(SBUS_CHX_DOWN - SBUS_CHX_BIAS) * 2.0f;
     cmd->turn_cmd       = (float)Module_Remote_get_channel(4)
                         / (float)(SBUS_CHX_DOWN - SBUS_CHX_BIAS) * -0.15f;
+
+    
     /* CH4 转向; 负号=实车方向修正; 49.19×0.15≈7.4N·m 已顶 ±3.5 限幅 */
 }

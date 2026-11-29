@@ -106,8 +106,10 @@ static void _kinematics_solve(float phi_1, float phi_4, float pitch, float dpitc
 	float dphi_den = YC*YC + sigma11*sigma11;
 	if (dphi_den < KIN_EPS) dphi_den = KIN_EPS;
 	out->dphi_0  = -(sigma14*sigma11-YC*sigma15)/(dphi_den);
+    out->dtheta_lpf=out->dphi_0 - dpitch;
+    out->dtheta = (out->dtheta_lpf)*0.25+0.75*out->dtheta;
 
-    out->dtheta = out->dphi_0 - dpitch;
+
 }
 
 

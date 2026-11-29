@@ -67,6 +67,8 @@ void  VMC_calc(ObsState *obs_state)
         // Tp_R = 0.0; 
     }
 
+    
+
     VMC_ctrl.T_1_L = ki_L->J_11 * F_L + ki_L->J_21 * Tp_L;
     VMC_ctrl.T_2_L = ki_L->J_12 * F_L + ki_L->J_22 * Tp_L;
 

@@ -24,7 +24,7 @@
         "--query-driver=C:/user_program/circtemce/arm-gnu-toolchain-13.3.rel1-mingw-w64-i686-arm-none-eabi/bin/arm-none-eabi-gcc.exe"  // ARM 工具链路径，到 arm-none-eabi-gcc.exe 即可
     ],
     "cortex-debug.variableUseNaturalFormat": true,
-    "emberprobe.sampleFrequencyHz": 20,
+    "emberprobe.sampleFrequencyHz": 200,
     // 统一无 BOM 的 UTF-8，避免保存时反复叠加 BOM 导致编译报 "expected ';' before 'typedef'"
     "files.encoding": "utf8",
     "files.autoGuessEncoding": false,

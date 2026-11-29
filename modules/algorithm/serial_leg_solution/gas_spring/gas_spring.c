@@ -1,4 +1,4 @@
-﻿/*
+/*
  * @Author: 550wsleep 1329258004@qq.com
  * @Date: 2026-09-15 18:34:09
  * @LastEditors: 550wsleep 1329258004@qq.com
@@ -12,11 +12,19 @@
 #include "kinematics.h"
 
 static GasSpring gs;
-
 void gas_spring_init(void)
 {
     gs.Fs_L = 0.0f;
     gs.Fs_R = 0.0f;
+}
+
+static float _fs_scale(float L_0)
+{
+    float k = -2.8196f * L_0 * L_0 + 0.2162f * L_0 + 1.0696f;
+
+    if (k > 1.05f) k = 1.05f;
+    if (k < 0.85f) k = 0.85f;
+    return k;
 }
 
 static float _calc_Fs(float phi_2, float phi_1, float L_0)
@@ -46,7 +54,7 @@ void gas_spring_calc_left(uint8_t enable)
         gs.Fs_L = 0.0f;
         return;
     }
-    gs.Fs_L = _calc_Fs(ki->phi_2, obs->phi_1_L, ki->L_0);
+    gs.Fs_L = _calc_Fs(ki->phi_2, obs->phi_1_L, ki->L_0) * _fs_scale(ki->L_0);
 }
 
 void gas_spring_calc_right(uint8_t enable)
@@ -58,7 +66,7 @@ void gas_spring_calc_right(uint8_t enable)
         gs.Fs_R = 0.0f;
         return;
     }
-    gs.Fs_R = _calc_Fs(ki->phi_2, obs->phi_1_R, ki->L_0);
+    gs.Fs_R = _calc_Fs(ki->phi_2, obs->phi_1_R, ki->L_0) * _fs_scale(ki->L_0);
 }
 
 void gas_spring_calc(uint8_t enable)

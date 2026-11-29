@@ -21,14 +21,14 @@ static PIDInstance pid_right;
 
 void length_init()
 {
-    lenth_ctrl.target_length_L = 0.146f;
-    lenth_ctrl.target_length_R = 0.146f;
+    lenth_ctrl.target_length_L = 0.130f;
+    lenth_ctrl.target_length_R = 0.130f;
 
     PID_Init_Config_s pd_config = {
-        .Kp       = 400.0f,  // N/m
+        .Kp       = 800.0f,  // N/m
         .Ki       = 0.0f,
         .Kd       = 0.0f,
-        .MaxOut   = 70.0f,   // N
+        .MaxOut   = 80.0f,   // N
         .DeadBand = 0.0f,
         .Improve  = PID_Derivative_On_Measurement,
     };
@@ -37,7 +37,7 @@ void length_init()
     PIDInit(&pid_right, &pd_config);
 }
 
-void length_control (ObsState *obs_state)
+void length_control (ObsState *obs_state,Chassis_Ctrl_Cmd_t *chassis_cmd)
 {
     const fk *fk_left = kinematics_get_left();
     const fk *fk_right = kinematics_get_right();
@@ -49,8 +49,10 @@ void length_control (ObsState *obs_state)
         float cos_r = arm_cos_f32(fk_right->theta);
         if (cos_l < LENGTH_COS_EPS) cos_l = LENGTH_COS_EPS;
         if (cos_r < LENGTH_COS_EPS) cos_r = LENGTH_COS_EPS;
-        lenth_ctrl.target_length_L = 0.134f / cos_l;
-        lenth_ctrl.target_length_R = 0.134f / cos_r;
+        float target_L=((float)chassis_cmd->VRA-240)/784/2*0.28+0.130;
+        float target_R=((float)chassis_cmd->VRA-240)/784/2*0.28+0.130;
+        lenth_ctrl.target_length_L = target_L / cos_l;
+        lenth_ctrl.target_length_R = target_R / cos_r;
 
         lenth_ctrl.F_L_pid = PIDCalculate(&pid_left,  fk_left->L_0,  lenth_ctrl.target_length_L);
         lenth_ctrl.F_R_pid = PIDCalculate(&pid_right, fk_right->L_0, lenth_ctrl.target_length_R);
@@ -72,8 +74,8 @@ void length_control (ObsState *obs_state)
                 lenth_ctrl.target_length_R=0.128;
             }
         }
-        lenth_ctrl.F_L_pid = PIDCalculate(&pid_left,  fk_left->L_0,  lenth_ctrl.target_length_L);
-        lenth_ctrl.F_R_pid = PIDCalculate(&pid_right, fk_right->L_0, lenth_ctrl.target_length_R);
+        lenth_ctrl.F_L_pid = PIDCalculate(&pid_left,  fk_left->L_0,  lenth_ctrl.target_length_L)*0.7;
+        lenth_ctrl.F_R_pid = PIDCalculate(&pid_right, fk_right->L_0, lenth_ctrl.target_length_R)*0.7;
          
     } 
 

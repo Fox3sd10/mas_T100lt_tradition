@@ -142,6 +142,9 @@ if(MODULE_SERIAL_LEG_SOLUTION)
         algorithm/serial_leg_solution/motion_control/motion_control.c
         algorithm/serial_leg_solution/leg_swing/leg_swing.c
         algorithm/serial_leg_solution/get_off_ground/GetOffGround.c
+        algorithm/serial_leg_solution/wheel_collision_force/WheelCollisionForce.c
+        algorithm/serial_leg_solution/proactive_compliance/ProactiveCompliance.c
+
     )
     list(APPEND _module_includes
         ${CMAKE_CURRENT_SOURCE_DIR}/algorithm/serial_leg_solution
@@ -157,6 +160,9 @@ if(MODULE_SERIAL_LEG_SOLUTION)
         ${CMAKE_CURRENT_SOURCE_DIR}/algorithm/serial_leg_solution/motion_control
         ${CMAKE_CURRENT_SOURCE_DIR}/algorithm/serial_leg_solution/leg_swing
         ${CMAKE_CURRENT_SOURCE_DIR}/algorithm/serial_leg_solution/get_off_ground
+        ${CMAKE_CURRENT_SOURCE_DIR}/algorithm/serial_leg_solution/wheel_collision_force
+        ${CMAKE_CURRENT_SOURCE_DIR}/algorithm/serial_leg_solution/proactive_compliance
+
     )
 endif()
 if(MODULE_LORA)

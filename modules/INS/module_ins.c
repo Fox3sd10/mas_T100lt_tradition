@@ -319,9 +319,11 @@ int Module_INS_Init(void)
     // 初始化四元数
     float init_quaternion[4] = {0};
     InitQuaternion(init_quaternion);
-    // 初始化EKF
-    IMU_QuaternionEKF_Init(init_quaternion, 10.0f, 0.001f, 1000000.0f, 0.9996f, INS_ACCEL_LPF_COEF);
-    // 设置加速度低通滤波系数
+    // 初始化EKF。最后一个参数是 EKF 内部对加速度计的一阶低通时间常数, 传 0 表示不再额外滤波
+    // (与 luntui2 一致)。注意不要复用 INS_ACCEL_LPF_COEF: 那个系数是给下面 MotionAccel_b 用的,
+    // 两者作用对象不同, 共用会让"降 EKF 带宽"和"给控制用的加速度"互相牵连。
+    IMU_QuaternionEKF_Init(init_quaternion, 10.0f, 0.001f, 1000000.0f, 0.9996f, 0.0f);
+    // 设置运动加速度(MotionAccel_b)低通滤波系数, 仍保持 8.5ms
     ins.AccelLPF = INS_ACCEL_LPF_COEF;
     // 初始化标志
     ins.initialized = 1;

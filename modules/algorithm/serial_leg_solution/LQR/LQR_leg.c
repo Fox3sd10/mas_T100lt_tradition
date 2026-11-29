@@ -11,7 +11,7 @@
 #include "observer.h"
 #include "kinematics.h"
 #include "car_state.h"
-
+#include "GetOffGround.h"
 static LQR LQR_ctrl;
 
 // float K_p0[4] = {49.4497, 32.9892, -88.6024, 1.2490};    // K[0]
@@ -28,20 +28,21 @@ static LQR LQR_ctrl;
 // float K_p11[4] = {-8.5828, 1.9856, 2.1412, 1.0268};      // K[11]
 
 //m=9 150 1 500 80 200 10          2.7 0.25
+extern float theta_correct;
 
+static const float K_p0[4] = {56.6462572f, 78.3941961f, -130.322669f, 5.1632516f};  // K[0]
+static const float K_p1[4] = {32.4144297f, -14.9138876f, -17.7492684f, 1.0876843f};  // K[1]
+static const float K_p2[4] = {-19.4408459f, 82.4656172f, -62.5915659f, 3.19423153f};  // K[2]
+static const float K_p3[4] = {-17.1753751f, 62.1240807f, -48.6270155f, 2.21711234f};  // K[3]
+static const float K_p4[4] = {30.1642315f, 12.0228443f, -35.1635921f, 15.38109f};  // K[4]
+static const float K_p5[4] = {-0.221084543f, 1.77346889f, -1.94989491f, 0.851122728f};  // K[5]
+static const float K_p6[4] = {1382.71908f, -1428.61533f, 469.060815f, -22.4029775f};  // K[6]
+static const float K_p7[4] = {206.496773f, -226.702035f, 81.696023f, -3.85317158f};  // K[7]
+static const float K_p8[4] = {785.697105f, -758.811648f, 226.36087f, -9.78899255f};  // K[8]
+static const float K_p9[4] = {622.29825f, -597.580041f, 177.901115f, -7.42180305f};  // K[9]
+static const float K_p10[4] = {311.306321f, -390.889827f, 180.061428f, 14.7903975f};  // K[10]
+static const float K_p11[4] = {1.54184535f, -6.30283346f, 4.86831732f, 1.011039f};  // K[11]
 
-static const float K_p0[4] = {-288.835599f, 356.475507f, -188.145312f, 6.81596873f};  // K[0]
-static const float K_p1[4] = {-3.49436106f, 9.03143769f, -18.5009415f, 1.03074283f};  // K[1]
-static const float K_p2[4] = {-235.575226f, 269.912949f, -111.671211f, 5.53417533f};  // K[2]
-static const float K_p3[4] = {-160.424687f, 178.924542f, -75.324824f, 3.37180702f};  // K[3]
-static const float K_p4[4] = {79.0372048f, -10.3280166f, -39.0598891f, 17.11028f};  // K[4]
-static const float K_p5[4] = {2.19647027f, 0.779222915f, -2.26671043f, 0.955619277f};  // K[5]
-static const float K_p6[4] = {2780.91699f, -2444.5983f, 650.63714f, -19.4223399f};  // K[6]
-static const float K_p7[4] = {336.039583f, -313.627061f, 93.7795123f, -3.44573257f};  // K[7]
-static const float K_p8[4] = {1733.57914f, -1463.77141f, 358.829109f, -6.95485176f};  // K[8]
-static const float K_p9[4] = {1161.30221f, -975.021641f, 236.831289f, -3.32670237f};  // K[9]
-static const float K_p10[4] = {583.227221f, -718.550754f, 314.332063f, 9.19843454f};  // K[10]
-static const float K_p11[4] = {8.10197759f, -16.7205581f, 9.90905425f, 0.700241184f};  // K[11]
 
 void LQR_K_calc(float *K, float L_0)
 {
@@ -67,7 +68,8 @@ void LQR_calc(float target_x, float target_dx,ObsState *obs_state)
     const fk *fk_left = kinematics_get_left();
     const fk *fk_right = kinematics_get_right();
     const observer *obs = observer_get();
-
+    const SupportForce *SF_LEFT = GetOffGround_left();
+    const SupportForce *SF_RIGHT= GetOffGround_right();
     // 计算自适应K矩阵
     float K_l[12], K_r[12];
     LQR_K_calc(K_l, fk_left->L_0);
@@ -88,12 +90,21 @@ void LQR_calc(float target_x, float target_dx,ObsState *obs_state)
         float dPitch = -obs->dpitch;
 
         // 左腿控制（TL再取反正回来，Tp保持反的）
-        LQR_ctrl.TL  = -(K_l[0]*theta_l + K_l[1]*dtheta_l + K_l[2]*(x-target_x) + K_l[3]*(dx-target_dx) + K_l[4]*(Pitch+0.087) + K_l[5]*dPitch);
-        LQR_ctrl.Tpl = K_l[6]*theta_l + K_l[7]*dtheta_l + K_l[8]*(x-target_x) + K_l[9]*(dx-target_dx)+ K_l[10]*(Pitch+0.087)  + K_l[11]*dPitch;
+        LQR_ctrl.TL  = -(K_l[0]*(theta_l+theta_correct) + K_l[1]*dtheta_l + K_l[2]*(x-target_x) + K_l[3]*(dx-target_dx) + K_l[4]*(Pitch) + K_l[5]*dPitch);
+        LQR_ctrl.Tpl = K_l[6]*(theta_l+theta_correct) + K_l[7]*dtheta_l + K_l[8]*(x-target_x) + K_l[9]*(dx-target_dx)+ K_l[10]*(Pitch)  + K_l[11]*dPitch;
  
         // 右腿控制（TL再取反正回来，Tp保持反的）
-        LQR_ctrl.TR  = -(K_r[0]*theta_r + K_r[1]*dtheta_r + K_r[2]*(x-target_x) + K_r[3]*(dx-target_dx) + K_r[4]*(Pitch+0.087) + K_r[5]*dPitch);
-        LQR_ctrl.Tpr = K_r[6]*theta_r + K_r[7]*dtheta_r + K_r[8]*(x-target_x) + K_r[9]*(dx-target_dx) + K_r[10]*(Pitch+0.087) + K_r[11]*dPitch ;
+        LQR_ctrl.TR  = -(K_r[0]*(theta_r+theta_correct) + K_r[1]*dtheta_r + K_r[2]*(x-target_x) + K_r[3]*(dx-target_dx) + K_r[4]*(Pitch) + K_r[5]*dPitch);
+        LQR_ctrl.Tpr = K_r[6]*(theta_r+theta_correct) + K_r[7]*dtheta_r + K_r[8]*(x-target_x) + K_r[9]*(dx-target_dx) + K_r[10]*(Pitch) + K_r[11]*dPitch ;
+
+        // if(SF_LEFT->FN<-30){
+        //     LQR_ctrl.TL  = -( K_l[2]*(x-target_x) + K_l[3]*(dx-target_dx));
+         //     LQR_ctrl.Tpl = K_l[6]*(theta_l+theta_correct) ;
+        // }
+        // if(SF_RIGHT->FN<-30){
+        //     LQR_ctrl.TR  = -( K_r[2]*(x-target_x) + K_r[3]*(dx-target_dx));
+        //     LQR_ctrl.Tpr = K_r[6]*(theta_r+theta_correct) + K_r[7]*dtheta_r ;
+        // }
     } 
     else
     {

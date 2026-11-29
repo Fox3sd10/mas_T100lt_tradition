@@ -65,12 +65,30 @@
 #include"leg_swing.h"
 #include"GetOffGround.h"
 #include"hero2_def.h"
+#include"WheelCollisionForce.h"
+#include "ProactiveCompliance.h"
 
 static DM_Motor_t *hip_1, *hip_2, *hip_3, *hip_4;
 static DJI_Motor_t *wheel_l, *wheel_r;
-static float march_displacement = 0.0f;   /* 位移目标斜坡 */
 ObsState wheeledleg_state;
 
+void ErrorProssing(Chassis_Ctrl_Cmd_t *chassis_cmd,DM_Motor_t *motor_8009[], DJI_Motor_t *motor_3508[]){
+    chassis_cmd->march_displacement=0.0;
+    chassis_cmd->turn_cmd_out=0.0;
+    chassis_cmd->body_target_dx=0.0;
+    chassis_cmd->body_target_dy_out=0.0;
+
+    ObsStateInit(&wheeledleg_state);
+    observer_init(motor_8009, motor_3508);
+    kinematics_init();
+    length_init();
+    leg_coor_init();
+    roll_init();
+    gas_spring_init();
+    leg_swing_init();
+    motion_control_init(chassis_cmd);
+
+}
 
 void chassis_init(Chassis_Ctrl_Cmd_t *chassis_cmd) 
 {
@@ -182,31 +200,34 @@ void chassis_init(Chassis_Ctrl_Cmd_t *chassis_cmd)
     motion_control_init(chassis_cmd);
 } 
 bool remote_online = false;  /* 遥控器在线标志位, 由 BOARDCOMM 掉线判定 */
-
+bool error_detect = true;
 bool all_online = true;
-float out111;
+
 int DM_enable_flag=0;
 void chassis_func(Chassis_Ctrl_Cmd_t *chassis_cmd,GimbalToChassis_cmd_t *cmd)
 {
     DM_enable_flag++;
-    if(DM_enable_flag==500){
-        Motor_DM_Cmd(hip_4,0xFC);
-        Motor_DM_Cmd(hip_1,0xFC);
-    }else if(DM_enable_flag==1000){
-        Motor_DM_Cmd(hip_2,0xFC);
-        Motor_DM_Cmd(hip_3,0xFC);
-        DM_enable_flag=0;
-    }
+    // if(DM_enable_flag==500){
+    //     Motor_DM_Cmd(hip_4,0xFC);
+    //     Motor_DM_Cmd(hip_1,0xFC);
+    // }else if(DM_enable_flag==1000){
+    //     Motor_DM_Cmd(hip_2,0xFC);
+    //     Motor_DM_Cmd(hip_3,0xFC);
+    //     DM_enable_flag=0;
+    // }
     if (chassis_cmd == NULL) return;
 
-    if ((Module_BoardComm_Get_Offline_State() == STATE_OFFLINE)||cmd->reserved[0]==0)
+   // if ((Module_BoardComm_Get_Offline_State() == STATE_OFFLINE)||chassis_cmd->gimbal_ok==0)
+   if ((Module_BoardComm_Get_Offline_State() == STATE_OFFLINE))
     {  
          remote_online = false;
-         wheeledleg_state.GetUpState=0x00;
+         error_detect = true;
     }
     else
     {
-         remote_online = true;
+        if( error_detect == true){wheeledleg_state.AllSwitchState=0xFF;}
+        
+        remote_online = true;
     }
 
     DM_Motor_t  *joints[4] = {hip_4, hip_3, hip_2, hip_1};
@@ -237,7 +258,7 @@ void chassis_func(Chassis_Ctrl_Cmd_t *chassis_cmd,GimbalToChassis_cmd_t *cmd)
             if (wheels[i] != NULL) 
                 Motor_Stop((Motor_Base *)wheels[i]);
         }
-        march_displacement = 0.0f;   /* 掉线: 位移目标归零 */
+
         return;
     }
 
@@ -252,53 +273,62 @@ void chassis_func(Chassis_Ctrl_Cmd_t *chassis_cmd,GimbalToChassis_cmd_t *cmd)
     }
 
     /* ---- 控制流水线 ---- */ 
-    BSP_DWT_Delay(0.0002f); /* 200us */
-    observer_update(joints, wheels);
+    observer_update(joints, wheels,chassis_cmd->gimbal_pitch);
     kinematics_calc();
     GetUpUpdate(&wheeledleg_state);
-    length_control(&wheeledleg_state);
+    length_control(&wheeledleg_state,chassis_cmd);
     leg_swing_control(&wheeledleg_state);
     GetOffGround_calc(joints); 
+    WheelCollisionForceCultive(wheels);
+    ExternalForcePridict(0);
     motion_control_update(chassis_cmd,&wheeledleg_state);
     leg_coor_control(1); 
     roll_control();
     gas_spring_calc(1);
     VMC_calc(&wheeledleg_state); 
      
-
+    ErrorDetect(&wheeledleg_state,chassis_cmd);
+    if(wheeledleg_state.AllSwitchState==0x00){
+        ErrorProssing(chassis_cmd,joints, wheels);
+        error_detect=false;
+    }else{
+        error_detect=true;
+    }
     /* ---- VMC 力矩输出 ---- */
     const VMC *vmc = VMC_get(); 
     const LQR *lqr = LQR_get();
     if ((vmc != NULL)||(lqr != NULL)) {
-            if(remote_online && all_online)
+            if(remote_online && all_online&&error_detect==true)
             {
-            //     Motor_SetOutputTorque((Motor_Base *)hip_4,  vmc->T_2_L);
-            //     Motor_SetOutputTorque((Motor_Base *)hip_3, -vmc->T_2_R);
-            //     Motor_SetOutputTorque((Motor_Base *)hip_2, -vmc->T_1_R);
-            //     Motor_SetOutputTorque((Motor_Base *)hip_1,  vmc->T_1_L);
+                Motor_SetOutputTorque((Motor_Base *)hip_4,  vmc->T_2_L);
+                Motor_SetOutputTorque((Motor_Base *)hip_3, -vmc->T_2_R);
+                Motor_SetOutputTorque((Motor_Base *)hip_2, -vmc->T_1_R);
+                Motor_SetOutputTorque((Motor_Base *)hip_1,  vmc->T_1_L);
 
-            //    Motor_SetOutputTorque((Motor_Base *)wheel_l,  lqr->TL-chassis_cmd->turn_cmd_out);
-            //    Motor_SetOutputTorque((Motor_Base *)wheel_r, -lqr->TR-chassis_cmd->turn_cmd_out);
-            //     //  out111=chassis_cmd->turn_cmd_out;
+                Motor_SetOutputTorque((Motor_Base *)wheel_l,  lqr->TL-chassis_cmd->turn_cmd_out);
+                Motor_SetOutputTorque((Motor_Base *)wheel_r, -lqr->TR-chassis_cmd->turn_cmd_out);
+            //     //  out111=chassis_cmd->turn_cmd_out;s
 
-                //Motor_DM_Cmd(hip_1,0xFE);
-                //Motor_DM_Cmd(hip_4,0xFE);
-                Motor_SetOutputTorque( (Motor_Base *)hip_4,  0.0f);
-                Motor_SetOutputTorque((Motor_Base *)hip_3,  0.0f);
-                Motor_SetOutputTorque((Motor_Base *)hip_2,  0.0f);
-                Motor_SetOutputTorque((Motor_Base *)hip_1,  0.0f);
+                // Motor_DM_Cmd(hip_1,0xFE);
+                // Motor_DM_Cmd(hip_4,0xFE);
+                // Motor_DM_Cmd(hip_3,0xFC);
+                // Motor_DM_Cmd(hip_2,0xFC);
+                // Motor_SetOutputTorque((Motor_Base *)hip_4,  0.0f);
+                // Motor_SetOutputTorque((Motor_Base *)hip_3,  0.0f);
+                // Motor_SetOutputTorque((Motor_Base *)hip_2,  0.0f);
+                // Motor_SetOutputTorque((Motor_Base *)hip_1,  0.0f);
 
-                Motor_SetOutputTorque((Motor_Base *)wheel_l,   0.0f);
-                Motor_SetOutputTorque((Motor_Base  *)wheel_r,  0.0f);
+                // Motor_SetOutputTorque((Motor_Base *)wheel_l,   0.0f);
+                // Motor_SetOutputTorque((Motor_Base  *)wheel_r,  0.0f);
    
             }else{
-                //Motor_DM_Cmd(hip_1,0xFC);
-                //Motor_DM_Cmd(hip_4,0xFC);
+                // Motor_DM_Cmd(hip_1,0xFC);
+                // Motor_DM_Cmd(hip_4,0xFC);
 
-                Motor_SetOutputTorque((Motor_Base *)hip_4,  0.0f);
+                 Motor_SetOutputTorque((Motor_Base *)hip_4,  0.0f);
                 Motor_SetOutputTorque((Motor_Base *)hip_3,  0.0f);
                 Motor_SetOutputTorque((Motor_Base *)hip_2,  0.0f);
-                Motor_SetOutputTorque((Motor_Base *)hip_1,  0.0f);
+                 Motor_SetOutputTorque((Motor_Base *)hip_1,  0.0f);
 
                 Motor_SetOutputTorque((Motor_Base *)wheel_l,  0.0f);
                 Motor_SetOutputTorque((Motor_Base *)wheel_r,  0.0f);
