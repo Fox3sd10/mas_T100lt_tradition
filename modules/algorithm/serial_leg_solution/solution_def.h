@@ -175,6 +175,13 @@ typedef struct{
     float lv2;  /* 左腿: 同 vv2 */
     float lv3;  /* 左腿: 同 vv3 */
     float lv4;  /* 左腿: 同 vv4 */
+
+    /* 碰撞冲击检测: WheelForce 两级高通后的幅值, 只保留 15 Hz 以上的突变,
+     * 步态力(2 Hz 以下, 占 WheelForce 方差的 83%)被滤掉 */
+    float hit_amp_R;
+    float hit_amp_L;
+    uint8_t hit_R;  /* 右轮撞到东西 */
+    uint8_t hit_L;  /* 左轮撞到东西 */
 } WheelCollisionForce;
 
 typedef struct{

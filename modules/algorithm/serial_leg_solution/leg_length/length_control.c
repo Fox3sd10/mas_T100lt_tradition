@@ -12,7 +12,7 @@
 #include "pid.h"
 #include "arm_math.h"
 #include "car_state.h"
-
+#include"WheelCollisionForce.h"
 #define LENGTH_COS_EPS 0.1f    // |θ|>84° 防除零, 对应目标腿长上限 1.55m
 
 static Length lenth_ctrl;
@@ -41,6 +41,7 @@ void length_control (ObsState *obs_state,Chassis_Ctrl_Cmd_t *chassis_cmd)
 {
     const fk *fk_left = kinematics_get_left();
     const fk *fk_right = kinematics_get_right();
+   // const WheelCollisionForce *wheel_force = GetCollisionForce();
 
     if ((obs_state->GetUpState&0x40))
     {
@@ -54,10 +55,29 @@ void length_control (ObsState *obs_state,Chassis_Ctrl_Cmd_t *chassis_cmd)
         lenth_ctrl.target_length_L = target_L / cos_l;
         lenth_ctrl.target_length_R = target_R / cos_r;
 
+        if((obs_state->UpStairState&0X04)==0x04){//左腿过坎
+            lenth_ctrl.target_length_L=0.0f;
+        }
+        if((obs_state->UpStairState&0X08)==0x08){//右腿过坎
+            lenth_ctrl.target_length_R=0.0f;
+        }
         lenth_ctrl.F_L_pid = PIDCalculate(&pid_left,  fk_left->L_0,  lenth_ctrl.target_length_L);
         lenth_ctrl.F_R_pid = PIDCalculate(&pid_right, fk_right->L_0, lenth_ctrl.target_length_R);
+
+        // if(obs_state->UpStairState&0X04){//左腿过坎
+        //     lenth_ctrl.F_L_pid-=20.0f;
+        // }
+        // if(obs_state->UpStairState&0X08){//右腿过坎
+        //     lenth_ctrl.F_R_pid-=20.0f;
+        // }
+        // if(wheel_force->hit_L==1){
+        //     lenth_ctrl.F_L_pid-=40.0f;
+        // }
+        // if(wheel_force->hit_R==1){
+        //     lenth_ctrl.F_R_pid-=40.0f;
+        // }
     }
-    else
+    else 
     {
         if(obs_state->GetUpState&0x80){//倒地自启
             lenth_ctrl.target_length_L=0.38;

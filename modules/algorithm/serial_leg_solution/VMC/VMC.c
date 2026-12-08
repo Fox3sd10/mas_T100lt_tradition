@@ -53,6 +53,11 @@ void  VMC_calc(ObsState *obs_state)
         Tp_R = lqr->Tpr + coor->Tp_R_coor;
         // Tp_L = lqr->Tpl; 
         // Tp_R = lqr->Tpr;
+
+        // F_L =  - gs->Fs_L;
+        // F_R =  - gs->Fs_R;
+        // Tp_L = 0.0; 
+        // Tp_R = 0.0; 
     }
     else 
     {

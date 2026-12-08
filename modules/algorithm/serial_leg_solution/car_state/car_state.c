@@ -3,8 +3,9 @@
 #include <math.h>
 #include "observer.h"
 #include"solution_def.h"
-
-#define DECIDE_1_0 0.11
+#include"length_control.h"
+#include"WheelCollisionForce.h"
+#define DECIDE_1_0 0.12
 
 void ObsStateInit(ObsState *obs_state)
 {
@@ -26,7 +27,7 @@ void ErrorDetect(ObsState *obs_state,Chassis_Ctrl_Cmd_t *cmd){
     const fk *r = kinematics_get_right();
     
     if((obs_state->GetUpState&0x40)){//运行时，疯车失能
-        if(l->theta >1.00||l->theta<-1.00||r->theta>1.00||r->theta<-1.00){
+        if(l->theta >1.40||l->theta<-1.40||r->theta>1.40||r->theta<-1.40){
             obs_state->GetUpState = 0; 
             obs_state->JumpState = 0;
             obs_state->UpStairState = 0;
@@ -40,26 +41,22 @@ void GetUpUpdate(ObsState *obs_state)
     const fk *l = kinematics_get_left();
     const fk *r = kinematics_get_right();
     const observer *obs = observer_get();
-    if((obs_state->GetUpState&0x40)){//运行时，疯车失能
-        if(l->theta >1.00||l->theta<-1.00||r->theta>1.00||r->theta<-1.00){
-            obs_state->AllSwitchState=0x00;
-        }
-    } 
+
     if((obs_state->AllSwitchState & 0x01)&&(!(obs_state->GetUpState&0x40))) //起立使能位为1
     {
         if(obs->pitch>-1.0&&obs->pitch<1.0) //俯仰角在-60°~60°之间
         {
             obs_state->GetUpState&=0xC0;//清除从倒地自启带来的前6位的值
 
-            if(l->theta<1.39&&l->theta>DECIDE_1_0){
+            if(l->theta<1.44&&l->theta>DECIDE_1_0){
                 obs_state->GetUpState&=0x78;   //清左腿的状态顺带清倒地自救标志位
                 obs_state->GetUpState |= 0x01; //左腿状态1
             }
-            else if(l->theta<-0.30&&l->theta>-1.0){
+            else if(l->theta<-0.40&&l->theta>-1.0){
                 obs_state->GetUpState&=0x78;//清左腿的状态
                 obs_state->GetUpState |= 0x02; //左腿状态2
             }
-            else if(l->theta<DECIDE_1_0&&l->theta>-0.3){
+            else if(l->theta<DECIDE_1_0&&l->theta>-0.4){
                 obs_state->GetUpState&=0x78;//清左腿的状态
             }
             else{ 
@@ -67,15 +64,15 @@ void GetUpUpdate(ObsState *obs_state)
                 obs_state->GetUpState |= 0x04; //左腿状态3
             }
 
-            if(r->theta<1.39&&r->theta>DECIDE_1_0){
+            if(r->theta<1.44&&r->theta>DECIDE_1_0){
                 obs_state->GetUpState&=0x47;   //清右腿的状态
                 obs_state->GetUpState |= 0x08; //右腿状态1
             }
-            else if(r->theta<-0.30&&r->theta>-1.0){
+            else if(r->theta<-0.40&&r->theta>-1.0){
                 obs_state->GetUpState&=0x47;//清右腿的状态
                 obs_state->GetUpState |= 0x10; //右腿状态2
             }
-            else if(r->theta<DECIDE_1_0&&r->theta>-0.3){
+            else if(r->theta<DECIDE_1_0&&r->theta>-0.4){
                 obs_state->GetUpState&=0x47;//清右腿的状态
             }
             else{
@@ -83,7 +80,7 @@ void GetUpUpdate(ObsState *obs_state)
                 obs_state->GetUpState |= 0x20; //右腿状态3
             }
 
-             if(l->theta<DECIDE_1_0&&l->theta>-0.3&&r->theta<DECIDE_1_0&&r->theta>-0.3){
+             if(l->theta<DECIDE_1_0&&l->theta>-0.4&&r->theta<DECIDE_1_0&&r->theta>-0.4){
                 obs_state->GetUpState&=0x00; //清所有的标志位
                 obs_state->GetUpState|=0x40; //起立完成标志位为1
              }
@@ -97,7 +94,7 @@ void GetUpUpdate(ObsState *obs_state)
                 obs_state->GetUpState|=0x38;
             }
         }
-
+ 
         
     }
 }
@@ -119,3 +116,45 @@ void GetUpUpdate(ObsState *obs_state)
 
 //     }
 // }
+
+void GetUpStairUpdate(ObsState *obs_state,uint8_t upstair_enable,Chassis_Ctrl_Cmd_t *cmd)
+{
+    if(upstair_enable==0||(obs_state->AllSwitchState & 0x04)==0x00){
+        obs_state->UpStairState=0x00; //上楼标志位为0
+        return ;
+    }else{
+        obs_state->UpStairState|=0x80; //上楼使能标志位为1
+    }
+
+    //obs_state.UpStairState的第1位为左腿上台阶状态 第二位为右腿上台阶状态，第三位为左腿过坎状态，
+    // 第四位为右腿过坎状态，第5位为左腿上台阶完成标志位，第6位为右腿上台阶完成标志位，第8位为使能标志位  
+     const fk *l = kinematics_get_left();
+     const fk *r = kinematics_get_right();
+    // const observer *obs = observer_get();
+    // const Length *leglength = Length_get();
+    const WheelCollisionForce *wheel_force = GetCollisionForce();
+    if((obs_state->AllSwitchState & 0x04)==0x04&&((obs_state->UpStairState&0x80)==0x80)){
+        if(l->L_0<0.28&&l->L_0>0.18){
+            if(wheel_force->hit_L==1&&l->theta>0.1){
+                obs_state->UpStairState|=0x04; //左腿过坎标志位为1
+            }
+        }else if(l->L_0<0.18){
+            if(wheel_force->hit_L==0){
+                obs_state->UpStairState&=0xFB; //左腿过坎标志位为0        
+            }            
+        }
+        if(r->L_0<0.28&&r->L_0>0.18){
+            if(wheel_force->hit_R==1&&r->theta>0.1){
+                obs_state->UpStairState|=0x08; //右腿过坎标志位为1
+            }  
+        }else if(r->L_0<0.18){
+            if(wheel_force->hit_R==0){
+                obs_state->UpStairState&=0xF7; //右腿过坎标志位为0        
+            }            
+        }
+
+    }
+    else{
+        obs_state->UpStairState=0x00;
+    }
+}

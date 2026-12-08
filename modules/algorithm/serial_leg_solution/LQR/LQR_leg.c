@@ -29,7 +29,7 @@ static LQR LQR_ctrl;
 
 //m=9 150 1 500 80 200 10          2.7 0.25
 extern float theta_correct;
-
+// 250 40 500 40 700 1  2.7 0.25
 static const float K_p0[4] = {56.6462572f, 78.3941961f, -130.322669f, 5.1632516f};  // K[0]
 static const float K_p1[4] = {32.4144297f, -14.9138876f, -17.7492684f, 1.0876843f};  // K[1]
 static const float K_p2[4] = {-19.4408459f, 82.4656172f, -62.5915659f, 3.19423153f};  // K[2]
@@ -43,6 +43,18 @@ static const float K_p9[4] = {622.29825f, -597.580041f, 177.901115f, -7.42180305
 static const float K_p10[4] = {311.306321f, -390.889827f, 180.061428f, 14.7903975f};  // K[10]
 static const float K_p11[4] = {1.54184535f, -6.30283346f, 4.86831732f, 1.011039f};  // K[11]
 
+// static const float K_p0[4] = {-142.563943f, 224.253249f, -142.964517f, 5.32774878f};  // K[0]
+// static const float K_p1[4] = {-4.85678708f, 15.0787608f, -20.4071663f, 1.12292086f};  // K[1]
+// static const float K_p2[4] = {-98.0709692f, 131.953503f, -63.8020476f, 3.03156351f};  // K[2]
+// static const float K_p3[4] = {-79.8798669f, 103.044458f, -50.180853f, 2.1416496f};  // K[3]
+// static const float K_p4[4] = {23.6837188f, 11.7247397f, -28.0222773f, 11.2122531f};  // K[4]
+// static const float K_p5[4] = {1.16933578f, 0.907014606f, -1.8153352f, 0.796404115f};  // K[5]
+// static const float K_p6[4] = {1553.15692f, -1448.29455f, 419.700242f, -16.9790358f};  // K[6]
+// static const float K_p7[4] = {248.105131f, -239.139048f, 73.8294688f, -2.98393933f};  // K[7]
+// static const float K_p8[4] = {786.345343f, -702.06175f, 188.901766f, -6.52537678f};  // K[8]
+// static const float K_p9[4] = {623.966499f, -553.818259f, 148.087459f, -4.71583969f};  // K[9]
+// static const float K_p10[4] = {266.701009f, -323.878973f, 142.337184f, 9.6552673f};  // K[10]
+// static const float K_p11[4] = {5.52853844f, -10.5390267f, 6.24900422f, 0.807301474f};  // K[11]
 
 void LQR_K_calc(float *K, float L_0)
 {
@@ -97,11 +109,11 @@ void LQR_calc(float target_x, float target_dx,ObsState *obs_state)
         LQR_ctrl.TR  = -(K_r[0]*(theta_r+theta_correct) + K_r[1]*dtheta_r + K_r[2]*(x-target_x) + K_r[3]*(dx-target_dx) + K_r[4]*(Pitch) + K_r[5]*dPitch);
         LQR_ctrl.Tpr = K_r[6]*(theta_r+theta_correct) + K_r[7]*dtheta_r + K_r[8]*(x-target_x) + K_r[9]*(dx-target_dx) + K_r[10]*(Pitch) + K_r[11]*dPitch ;
 
-        // if(SF_LEFT->FN<-30){
+        // if(SF_LEFT->FN<30){
         //     LQR_ctrl.TL  = -( K_l[2]*(x-target_x) + K_l[3]*(dx-target_dx));
-         //     LQR_ctrl.Tpl = K_l[6]*(theta_l+theta_correct) ;
+        //      LQR_ctrl.Tpl = K_l[6]*(theta_l+theta_correct+ K_l[7]*dtheta_l) ;
         // }
-        // if(SF_RIGHT->FN<-30){
+        // if(SF_RIGHT->FN<30){
         //     LQR_ctrl.TR  = -( K_r[2]*(x-target_x) + K_r[3]*(dx-target_dx));
         //     LQR_ctrl.Tpr = K_r[6]*(theta_r+theta_correct) + K_r[7]*dtheta_r ;
         // }

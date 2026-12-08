@@ -11,6 +11,9 @@
 #define INIT_SAMPLE_COUNT  100     // 初始化采样次数
 #define INS_ACCEL_LPF_COEF 0.0085f // 加速度低通滤波系数
 #define GRAVITY_CONSTANT   9.81f   // 重力加速度常数
+// IMU 安装位置相对质心的杆臂长度(米). 0 表示关闭补偿，此处为百清的车体imu位置
+#define IMU_LEVER_ARM_FWD  0.16f   // 沿车体系 1 轴(前后), 正=质心前方
+#define IMU_LEVER_ARM_LAT (-0.05f) // 沿车体系 0 轴(横向), 正=质心右侧; IMU 在左侧故为负
 
 static Ins_t                      ins;               /* INS状态结构体 */
 static Bmi088_device_t           *bmi088_dev = NULL; /* BMI088设备指针 */
@@ -267,9 +270,26 @@ static void ins_task_entry(ULONG arg)
             EarthFrameToBodyFrame(gravity, gravity_b, ins.q);
 
             // 计算运动加速度（去除重力分量），并进行低通滤波
+            // 杆臂补偿: IMU 不在质心, 读数里含刚体转动分量 a_imu = a_com + alpha×r + omega×(omega×r)。
+            // 车体系 0=横向(右) 1=前后 2=竖直向上, 杆臂 r=(la, lf, 0), 展开成
+            //   a_com = a_imu - alpha×r - omega×(omega×r)
+            // 得到下面三行(略去需要差分的 alpha 项, 8.5ms 低通已经把它压掉了):
+            //   横向: a_imu - lf*wp*wr + la*(wr^2 + wy^2)
+            //   前后: a_imu + lf*(wp^2 + wy^2) - la*wp*wr
+            //   竖直: a_imu - la*wp*wy - lf*wr*wy
+            const float la      = IMU_LEVER_ARM_LAT;
+            const float lf      = IMU_LEVER_ARM_FWD;
+            const float w_pitch = ins.gyro[0];
+            const float w_roll  = ins.gyro[1];
+            const float w_yaw   = ins.gyro[2];
+            float       acc_comp[3];
+            acc_comp[0] = bmi088_dev->acc[0] - gravity_b[0] - lf * w_pitch * w_roll + la * (w_roll * w_roll + w_yaw * w_yaw);
+            acc_comp[1] = bmi088_dev->acc[1] - gravity_b[1] + lf * (w_pitch * w_pitch + w_yaw * w_yaw) - la * w_pitch * w_roll;
+            acc_comp[2] = bmi088_dev->acc[2] - gravity_b[2] - la * w_pitch * w_yaw - lf * w_roll * w_yaw;
+
             for (uint8_t i = 0; i < 3; ++i)
             {
-                const float acc_diff = bmi088_dev->acc[i] - gravity_b[i];
+                const float acc_diff = acc_comp[i];
                 ins.MotionAccel_b[i] = acc_diff * ins.dt / (ins.AccelLPF + ins.dt) + ins.MotionAccel_b[i] * ins.AccelLPF / (ins.AccelLPF + ins.dt);
             }
 

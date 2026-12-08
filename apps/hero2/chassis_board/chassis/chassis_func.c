@@ -206,16 +206,16 @@ bool all_online = true;
 int DM_enable_flag=0;
 void chassis_func(Chassis_Ctrl_Cmd_t *chassis_cmd,GimbalToChassis_cmd_t *cmd)
 {
-    DM_enable_flag++;
-    // if(DM_enable_flag==500){
-    //     Motor_DM_Cmd(hip_4,0xFC);
-    //     Motor_DM_Cmd(hip_1,0xFC);
-    // }else if(DM_enable_flag==1000){
-    //     Motor_DM_Cmd(hip_2,0xFC);
-    //     Motor_DM_Cmd(hip_3,0xFC);
-    //     DM_enable_flag=0;
-    // }
-    if (chassis_cmd == NULL) return;
+   DM_enable_flag++;
+    if(DM_enable_flag==500){
+        Motor_DM_Cmd(hip_4,0xFC);
+        Motor_DM_Cmd(hip_1,0xFC);
+    }else if(DM_enable_flag==1000){
+        Motor_DM_Cmd(hip_2,0xFC);
+        Motor_DM_Cmd(hip_3,0xFC);
+        DM_enable_flag=0;
+    } 
+    if (chassis_cmd == NULL) return; 
 
    // if ((Module_BoardComm_Get_Offline_State() == STATE_OFFLINE)||chassis_cmd->gimbal_ok==0)
    if ((Module_BoardComm_Get_Offline_State() == STATE_OFFLINE))
@@ -224,7 +224,7 @@ void chassis_func(Chassis_Ctrl_Cmd_t *chassis_cmd,GimbalToChassis_cmd_t *cmd)
          error_detect = true;
     }
     else
-    {
+    { 
         if( error_detect == true){wheeledleg_state.AllSwitchState=0xFF;}
         
         remote_online = true;
@@ -280,6 +280,7 @@ void chassis_func(Chassis_Ctrl_Cmd_t *chassis_cmd,GimbalToChassis_cmd_t *cmd)
     leg_swing_control(&wheeledleg_state);
     GetOffGround_calc(joints); 
     WheelCollisionForceCultive(wheels);
+    GetUpStairUpdate(&wheeledleg_state,1,chassis_cmd);
     ExternalForcePridict(0);
     motion_control_update(chassis_cmd,&wheeledleg_state);
     leg_coor_control(1); 
@@ -291,8 +292,6 @@ void chassis_func(Chassis_Ctrl_Cmd_t *chassis_cmd,GimbalToChassis_cmd_t *cmd)
     if(wheeledleg_state.AllSwitchState==0x00){
         ErrorProssing(chassis_cmd,joints, wheels);
         error_detect=false;
-    }else{
-        error_detect=true;
     }
     /* ---- VMC 力矩输出 ---- */
     const VMC *vmc = VMC_get(); 
@@ -307,7 +306,7 @@ void chassis_func(Chassis_Ctrl_Cmd_t *chassis_cmd,GimbalToChassis_cmd_t *cmd)
 
                 Motor_SetOutputTorque((Motor_Base *)wheel_l,  lqr->TL-chassis_cmd->turn_cmd_out);
                 Motor_SetOutputTorque((Motor_Base *)wheel_r, -lqr->TR-chassis_cmd->turn_cmd_out);
-            //     //  out111=chassis_cmd->turn_cmd_out;s
+            // //     //  out111=chassis_cmd->turn_cmd_out;s
 
                 // Motor_DM_Cmd(hip_1,0xFE);
                 // Motor_DM_Cmd(hip_4,0xFE);
